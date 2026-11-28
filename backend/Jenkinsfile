@@ -7,7 +7,7 @@ pipeline {
 
     environment {
         DOCKER_CREDS = credentials('dockerhub-credentials')
-        DOCKER_IMAGE = "yosrnafeti/mon-image"
+        DOCKER_IMAGE = "yosrnaffeti/mon-image"
         SONAR_TOKEN = credentials('sonarqube-token')
     }
 
