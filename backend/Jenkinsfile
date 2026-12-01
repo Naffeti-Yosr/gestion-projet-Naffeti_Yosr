@@ -26,13 +26,22 @@ pipeline {
             }
         }
 
-        stage('Tests') {
-            steps {
-                dir('backend') {
-                    sh 'mvn test -DskipTests'
-                }
+        stage('Tests & Coverage') {
+    steps {
+        dir('backend') {
+            sh 'mvn clean test jacoco:report'
+        }
+    }
+    post {
+        always {
+            dir('backend') {
+                junit 'target/surefire-reports/*.xml'
+                recordCoverage(tools: [[parser: 'JACOCO']], id: 'jacoco', name: 'JaCoCo Coverage')
             }
         }
+    }
+}
+        
 
         stage('Analyse SonarQube') {
             steps {
