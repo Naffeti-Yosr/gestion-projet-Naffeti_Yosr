@@ -70,19 +70,7 @@
 </dependency>
     </dependencies>
 
-    <build>
-             <profiles>
-    <profile>
-        <id>test</id>
-        <activation>
-            <activeByDefault>false</activeByDefault>
-        </activation>
-        <properties>
-            <spring.profiles.active>test</spring.profiles.active>
-        </properties>
-    </profile>
-</profiles>
-             
+    <build>   
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -147,5 +135,16 @@
 </plugin>
         </plugins>
     </build>
-
+<profiles>
+    <profile>
+        <id>test</id>
+        <activation>
+            <activeByDefault>false</activeByDefault>
+        </activation>
+        <properties>
+            <spring.profiles.active>test</spring.profiles.active>
+        </properties>
+    </profile>
+</profiles>
+          
 </project>
