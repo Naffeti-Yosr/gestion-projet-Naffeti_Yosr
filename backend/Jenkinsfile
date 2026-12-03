@@ -1,34 +1,74 @@
 pipeline {
     agent any
 
+    tools {
+        maven 'M2_HOME'
+    }
+    
+triggers {
+        githubPush()
+    }
+    
     environment {
-        DOCKER_IMAGE = "yosrnaffeti/mon-image:latest"
-        DOCKER_CREDENTIALS = credentials('docker-hub-credentials')
+        DOCKER_CREDS = credentials('dockerhub-credentials')
+        DOCKER_IMAGE = "yosrnaffeti/mon-image"
+        SONAR_TOKEN = credentials('sonarqube-token')
     }
 
     stages {
-        stage('Git') {
-            steps { echo 'Récupération du code depuis GitHub...' }
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
         }
-        stage('Maven Clean') {
-            steps { dir('backend') { sh 'mvn clean' } }
+
+        stage('Build') {
+            steps {
+                dir('backend') {
+                    sh 'mvn clean test jacoco:report -Ptest -Dspring.profiles.active=test'
+                }
+            }
         }
-        stage('Maven Test') {
-            steps { dir('backend') { sh 'mvn test -DskipTests' } }
+
+        stage('Tests & Coverage') {
+    steps {
+        dir('backend') {
+            sh 'mvn clean test jacoco:report'
         }
-        stage('Maven Package') {
-            steps { dir('backend') { sh 'mvn package -DskipTests' } }
+    }
+    post {
+        always {
+            dir('backend') {
+                junit 'target/surefire-reports/*.xml'
+                recordCoverage(tools: [[parser: 'JACOCO']], id: 'jacoco', name: 'JaCoCo Coverage')
+            }
         }
-        stage('SonarQube') {
-            steps { dir('backend') { echo 'Analyse SonarQube (simulation)' } }
+    }
+}
+        
+
+        stage('Analyse SonarQube') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh "mvn org.sonarsource.scanner.maven:sonar-maven-plugin:3.9.1.2184:sonar -Dsonar.projectKey=gestion-projet -Dsonar.login=${SONAR_TOKEN} -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml"
+                    }
+                }
+            }
         }
+
         stage('Docker Build') {
-            steps { dir('backend') { sh 'docker build -t $DOCKER_IMAGE .' } }
+            steps {
+                dir('backend') {
+                    sh "docker build -t ${DOCKER_IMAGE}:${BUILD_NUMBER} ."
+                }
+            }
         }
+
         stage('Docker Push') {
             steps {
-                sh 'echo $DOCKER_CREDENTIALS_PSW | docker login -u $DOCKER_CREDENTIALS_USR --password-stdin'
-                sh 'docker push $DOCKER_IMAGE'
+                sh "echo ${DOCKER_CREDS_PSW} | docker login --username ${DOCKER_CREDS_USR} --password-stdin"
+                sh "docker push ${DOCKER_IMAGE}:${BUILD_NUMBER}"
             }
         }
     }
