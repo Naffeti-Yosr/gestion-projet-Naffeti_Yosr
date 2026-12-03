@@ -69,6 +69,7 @@ triggers {
             steps {
                 sh "echo ${DOCKER_CREDS_PSW} | docker login --username ${DOCKER_CREDS_USR} --password-stdin"
                 sh "docker push ${DOCKER_IMAGE}:${BUILD_NUMBER}"
+                sh "docker rmi ${DOCKER_IMAGE}:${BUILD_NUMBER} || true"
             }
         }
     }
