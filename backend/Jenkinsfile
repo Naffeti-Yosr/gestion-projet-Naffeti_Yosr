@@ -4,7 +4,11 @@ pipeline {
     tools {
         maven 'M2_HOME'
     }
-
+    
+triggers {
+        githubPush()
+    }
+    
     environment {
         DOCKER_CREDS = credentials('dockerhub-credentials')
         DOCKER_IMAGE = "yosrnaffeti/mon-image"
